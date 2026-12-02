@@ -52,13 +52,48 @@ class IngredientParserTest {
     }
 
     @Test
-    void rangeKeepsLowerBoundAndRememberRangeInNote() {
+    void rangeStoresMinAndMaxSeparately() {
         ParsedIngredient p = parser.parse("2-3 зубчика чеснока");
 
         assertThat(p.quantity()).isEqualByComparingTo("2");
+        assertThat(p.quantityMax()).isEqualByComparingTo("3");
         assertThat(p.unit()).isEqualTo(Unit.CLOVE);
         assertThat(p.name()).isEqualTo("чеснока");
-        assertThat(p.note()).isEqualTo("2–3");
+        assertThat(p.note()).isNull();
+    }
+
+    @ParameterizedTest(name = "\"{0}\" -> {1}..{2} {3} {4}")
+    @CsvSource(delimiter = '|', nullValues = "-", textBlock = """
+            фарш 500 г            | 500 | -   | G     | фарш
+            фарш 500гр            | 500 | -   | G     | фарш
+            яйцо - 4 шт           | 4   | -   | PCS   | яйцо
+            яйцо - 4шт            | 4   | -   | PCS   | яйцо
+            картофель — 1 кг      | 1   | -   | KG    | картофель
+            соль 1 1/2 ч. л.      | 1.5 | -   | TSP   | соль
+            чеснок - 2-3 зубчика  | 2   | 3   | CLOVE | чеснок
+            сливки 20% 200 мл     | 200 | -   | ML    | сливки 20%
+            яйцо - 4              | 4   | -   | -     | яйцо
+            """)
+    void parsesNameFirstNominativeFormat(String raw, BigDecimal quantity, BigDecimal quantityMax, Unit unit, String name) {
+        ParsedIngredient p = parser.parse(raw);
+
+        assertThat(p.quantity()).isEqualByComparingTo(quantity);
+        if (quantityMax == null) {
+            assertThat(p.quantityMax()).isNull();
+        } else {
+            assertThat(p.quantityMax()).isEqualByComparingTo(quantityMax);
+        }
+        assertThat(p.unit()).isEqualTo(unit);
+        assertThat(p.name()).isEqualTo(name);
+    }
+
+    @Test
+    void percentageInNameIsNotTreatedAsQuantity() {
+        ParsedIngredient p = parser.parse("сливки 20%");
+
+        assertThat(p.quantity()).isNull();
+        assertThat(p.unit()).isNull();
+        assertThat(p.name()).isEqualTo("сливки 20%");
     }
 
     @Test

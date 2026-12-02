@@ -209,7 +209,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Классическая мясная лазанья\",\n  \"servings\": 4,\n  \"totalTimeMin\": 90,\n  \"sourceUrl\": \"https://example.com/lasagna\",\n  \"ingredients\": [\n    \"500 г фарша\",\n    \"1 1/2 ч. л. соли\",\n    \"2 яйца\",\n    \"2-3 зубчика чеснока\",\n    \"соль по вкусу\"\n  ],\n  \"steps\": [\n    \"Обжарить фарш\",\n    \"Собрать слои\",\n    \"Запечь 40 минут\"\n  ],\n  \"tags\": [\n    \"Italian\",\n    \"Dinner\"\n  ]\n}",
+              "raw": "{\n  \"title\": \"Классическая мясная лазанья\",\n  \"servings\": 4,\n  \"totalTimeMin\": 90,\n  \"sourceUrl\": \"https://example.com/lasagna\",\n  \"ingredients\": [\n    \"фарш 500 г\",\n    \"соль 1 1/2 ч. л.\",\n    \"яйцо - 2 шт\",\n    \"чеснок - 2-3 зубчика\",\n    \"соль по вкусу\"\n  ],\n  \"steps\": [\n    \"Обжарить фарш\",\n    \"Собрать слои\",\n    \"Запечь 40 минут\"\n  ],\n  \"tags\": [\n    \"Italian\",\n    \"Dinner\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

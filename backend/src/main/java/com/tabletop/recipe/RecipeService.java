@@ -100,12 +100,13 @@ public class RecipeService {
     }
 
     private void apply(Recipe recipe, User owner, RecipeRequest req) {
+        String language = resolveLanguage(req);
         recipe.updateDetails(req.title(), req.description(), req.servings(), req.totalTimeMin(),
-                req.sourceUrl(), req.sourceAuthor(), req.language(), req.notes());
+                req.sourceUrl(), req.sourceAuthor(), language, req.notes());
 
         recipe.replaceIngredients(req.ingredientsOrEmpty().stream().map(line -> {
             ParsedIngredient p = parser.parse(line);
-            return new RecipeIngredient(line.trim(), p.name(), p.quantity(),
+            return new RecipeIngredient(line.trim(), p.name(), p.quantity(), p.quantityMax(),
                     p.unit() == null ? null : p.unit().key(), p.note());
         }).toList());
 
@@ -138,8 +139,8 @@ public class RecipeService {
     private RecipeResponse toResponse(Recipe r, Integer requestedServings) {
         boolean scale = requestedServings != null && r.getServings() != null;
         List<IngredientResponse> ingredients = r.getIngredients().stream().map(i -> new IngredientResponse(
-                i.getId(), i.getRawText(), i.getName(), i.getQuantity(), i.getUnit(), i.getNote(),
-                scale ? scaler.scale(i.getQuantity(), Unit.fromKey(i.getUnit()).orElse(null),
+                i.getId(), i.getRawText(), i.getName(), i.getQuantity(), i.getQuantityMax(), i.getUnit(), i.getNote(),
+                scale ? scaler.scale(i.getQuantity(), i.getQuantityMax(), Unit.fromKey(i.getUnit()).orElse(null),
                         r.getServings(), requestedServings) : null)).toList();
         List<StepResponse> steps = r.getSteps().stream()
                 .map(s -> new StepResponse(s.getPosition(), s.getText(), s.isAiGenerated())).toList();
@@ -151,5 +152,27 @@ public class RecipeService {
                 r.getSourceAuthor(), r.getSourceType(), r.getLanguage(),
                 r.getCoverImage() == null ? null : r.getCoverImage().getId(), r.getNotes(), r.isFavorite(),
                 r.getVersion(), r.getCreatedAt(), r.getUpdatedAt(), ingredients, steps, tagNames);
+    }
+
+    /** Uses explicit language if given; otherwise detects "ru" or "en" by script in title/ingredients. */
+    static String resolveLanguage(RecipeRequest req) {
+        if (req.language() != null && !req.language().isBlank()) {
+            return req.language().trim();
+        }
+        int cyrillic = 0;
+        int latin = 0;
+        List<String> samples = new ArrayList<>();
+        if (req.title() != null) samples.add(req.title());
+        samples.addAll(req.ingredientsOrEmpty());
+        for (String s : samples) {
+            for (int i = 0; i < s.length(); i++) {
+                Character.UnicodeScript script = Character.UnicodeScript.of(s.charAt(i));
+                if (script == Character.UnicodeScript.CYRILLIC) cyrillic++;
+                else if (script == Character.UnicodeScript.LATIN) latin++;
+            }
+        }
+        if (cyrillic > 0 && cyrillic >= latin) return "ru";
+        if (latin > 0) return "en";
+        return null;
     }
 }

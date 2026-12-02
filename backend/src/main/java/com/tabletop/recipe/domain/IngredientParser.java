@@ -7,8 +7,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Turns "1 1/2 ч. л. соли" into quantity=1.5, unit=TSP, name="соли".
- * Never throws: anything it cannot understand stays in the name, and raw text is stored anyway.
+ * Turns "1 1/2 ч. л. соли" or "фарш - 500 г" into structured quantity, optional quantityMax, unit, name, note.
+ * Never throws on unparseable text: anything it cannot understand stays in the name, and raw text is stored anyway.
  * Plain Java on purpose: no Spring, easy to unit-test.
  */
 public final class IngredientParser {
@@ -19,9 +19,12 @@ public final class IngredientParser {
     // number: "2", "1.5", "1,5", "1/2", "1 1/2"
     // order matters: the regex takes the first alternative that matches
     private static final String NUMBER = "\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+(?:[.,]\\d+)?";
-    // optional range: "2-3", "2–3"
+    // optional range at start: "2-3", "2–3"
     private static final Pattern LEADING_QUANTITY = Pattern.compile(
             "^(" + NUMBER + ")(?:\\s*[-–—]\\s*(" + NUMBER + "))?\\s*");
+    // optional range at end: "фарш 500 г", "яйцо - 4 шт", "чеснок — 2-3 зубчика"
+    private static final Pattern TRAILING_QUANTITY = Pattern.compile(
+            "(?:\\s*[-–—]\\s*|\\s+)(" + NUMBER + ")(?:\\s*[-–—]\\s*(" + NUMBER + "))?(?:\\s+(.*))?$");
 
     private static final Set<String> TO_TASTE = Set.of("по вкусу", "to taste", "optional", "по желанию");
 
@@ -55,18 +58,14 @@ public final class IngredientParser {
         if (!notes.isEmpty()) note = String.join("; ", notes);
 
         BigDecimal quantity = null;
+        BigDecimal quantityMax = null;
+        Unit unit = null;
+
         Matcher q = LEADING_QUANTITY.matcher(text);
         if (q.find()) {
             quantity = toNumber(q.group(1));
-            if (q.group(2) != null) {
-                // "2-3 cloves": keep the lower bound for math, the range for the human
-                note = join(q.group(1) + "–" + q.group(2), note);
-            }
+            quantityMax = parseMax(quantity, q.group(2));
             text = text.substring(q.end());
-        }
-
-        Unit unit = null;
-        if (quantity != null) {
             for (Map.Entry<String, Unit> alias : ALIASES) {
                 String a = alias.getKey();
                 if (startsWithWord(text, a)) {
@@ -76,11 +75,40 @@ public final class IngredientParser {
                 }
             }
             if (text.toLowerCase(Locale.ROOT).startsWith("of ")) text = text.substring(3);
+        } else {
+            Matcher t = TRAILING_QUANTITY.matcher(text);
+            int searchFrom = 0;
+            while (t.find(searchFrom)) {
+                String prefix = text.substring(0, t.start()).trim();
+                String tail = t.group(3);
+                if (!prefix.isEmpty()) {
+                    Unit matchedUnit = null;
+                    boolean tailOk = tail == null || tail.isBlank();
+                    if (!tailOk) {
+                        matchedUnit = matchExactUnit(tail.trim());
+                        tailOk = matchedUnit != null;
+                    }
+                    if (tailOk) {
+                        quantity = toNumber(t.group(1));
+                        quantityMax = parseMax(quantity, t.group(2));
+                        unit = matchedUnit;
+                        text = prefix;
+                        break;
+                    }
+                }
+                searchFrom = t.start() + 1;
+            }
         }
 
         String name = text.trim();
         if (name.isEmpty()) name = raw.trim();   // e.g. "200 g" alone: better than an empty name
-        return new ParsedIngredient(quantity, unit, name, note);
+        return new ParsedIngredient(quantity, quantityMax, unit, name, note);
+    }
+
+    private static BigDecimal parseMax(BigDecimal min, String maxStr) {
+        if (maxStr == null) return null;
+        BigDecimal max = toNumber(maxStr);
+        return max.compareTo(min) > 0 ? max : null;
     }
 
     private static String normalize(String raw) {
@@ -95,8 +123,8 @@ public final class IngredientParser {
                 sb.append(c);
             }
         }
-        // "200g" -> "200 g"
-        return sb.toString().replaceAll("(\\d)([^\\d\\s.,/\\-–—])", "$1 $2").replaceAll("\\s+", " ");
+        // "200g" -> "200 g", keep "20%" intact
+        return sb.toString().replaceAll("(\\d)([^\\d\\s.,/%\\-–—])", "$1 $2").replaceAll("\\s+", " ");
     }
 
     static BigDecimal toNumber(String s) {
@@ -122,8 +150,14 @@ public final class IngredientParser {
         return Character.isWhitespace(next) || (next == '.' && !alias.endsWith("."));
     }
 
-    private static String join(String a, String b) {
-        return b == null ? a : a + "; " + b;
+    private static Unit matchExactUnit(String tail) {
+        for (Map.Entry<String, Unit> alias : ALIASES) {
+            String a = alias.getKey();
+            if (tail.equalsIgnoreCase(a) || (!a.endsWith(".") && tail.equalsIgnoreCase(a + "."))) {
+                return alias.getValue();
+            }
+        }
+        return null;
     }
 
     private static List<Map.Entry<String, Unit>> buildAliases() {
