@@ -11,6 +11,9 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  jackson:
+    generator:
+      write-bigdecimal-as-plain: true
 
 tabletop:
   jwt:

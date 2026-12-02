@@ -36,6 +36,17 @@ public final class ServingsScaler {
         };
     }
 
+    public ScaledQuantity scale(BigDecimal quantity, BigDecimal quantityMax, Unit unit, int fromServings, int toServings) {
+        if (quantity == null) return null;
+        ScaledQuantity min = scale(quantity, unit, fromServings, toServings);
+        if (quantityMax == null) return min;
+        ScaledQuantity max = scale(quantityMax, unit, fromServings, toServings);
+        String display = min.display().equals(max.display())
+                ? min.display()
+                : min.display() + "–" + max.display();
+        return new ScaledQuantity(min.value(), max.value(), display, min.approximate() || max.approximate());
+    }
+
     /** 3.33 -> 3.3, 47.6 -> 48, 133.3 -> 135, 1234 -> 1230. */
     private ScaledQuantity roundMetric(BigDecimal exact) {
         BigDecimal rounded;

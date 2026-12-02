@@ -53,4 +53,17 @@ class ServingsScalerTest {
         assertThatThrownBy(() -> scaler.scale(BigDecimal.ONE, Unit.G, 0, 2))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void scalesRangesForBothBounds() {
+        ScaledQuantity doubled = scaler.scale(new BigDecimal("2"), new BigDecimal("3"), Unit.CLOVE, 4, 8);
+        assertThat(doubled.value()).isEqualByComparingTo("4");
+        assertThat(doubled.maxValue()).isEqualByComparingTo("6");
+        assertThat(doubled.display()).isEqualTo("4–6");
+
+        ScaledQuantity halved = scaler.scale(new BigDecimal("2"), new BigDecimal("3"), Unit.CLOVE, 4, 2);
+        assertThat(halved.value()).isEqualByComparingTo("1");
+        assertThat(halved.maxValue()).isEqualByComparingTo("1.5");
+        assertThat(halved.display()).isEqualTo("1–1 ½");
+    }
 }

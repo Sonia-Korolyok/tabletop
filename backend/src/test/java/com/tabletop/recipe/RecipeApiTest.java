@@ -41,7 +41,7 @@ class RecipeApiTest {
               "servings": 4,
               "totalTimeMin": 90,
               "sourceUrl": "https://example.com/lasagna",
-              "ingredients": ["500 г фарша", "1 1/2 ч. л. соли", "2 яйца", "соль по вкусу"],
+              "ingredients": ["фарш 500 г", "соль 1 1/2 ч. л.", "яйцо - 2 шт", "чеснок - 2-3 зубчика", "соль по вкусу"],
               "steps": ["Обжарить фарш", "Собрать слои", "Запечь 40 минут"],
               "tags": ["Italian", "italian ", "Dinner"]
             }""";
@@ -58,11 +58,17 @@ class RecipeApiTest {
                 .andExpect(header().string("Location", matchesPattern(".*/api/recipes/\\d+")))
                 .andExpect(jsonPath("$.title").value("Классическая мясная лазанья"))
                 .andExpect(jsonPath("$.sourceType").value("MANUAL"))
+                .andExpect(jsonPath("$.language").value("ru"))
                 .andExpect(jsonPath("$.version").value(0))
+                .andExpect(content().string(not(containsString("5E+2"))))
                 .andExpect(jsonPath("$.ingredients[0].quantity").value(500))
                 .andExpect(jsonPath("$.ingredients[0].unit").value("g"))
-                .andExpect(jsonPath("$.ingredients[0].name").value("фарша"))
-                .andExpect(jsonPath("$.ingredients[3].quantity").doesNotExist())
+                .andExpect(jsonPath("$.ingredients[0].name").value("фарш"))
+                .andExpect(jsonPath("$.ingredients[3].quantity").value(2))
+                .andExpect(jsonPath("$.ingredients[3].quantityMax").value(3))
+                .andExpect(jsonPath("$.ingredients[3].unit").value("clove"))
+                .andExpect(jsonPath("$.ingredients[3].name").value("чеснок"))
+                .andExpect(jsonPath("$.ingredients[4].quantity").doesNotExist())
                 .andExpect(jsonPath("$.steps[2].position").value(2))
                 .andExpect(jsonPath("$.tags", contains("Dinner", "Italian")));  // duplicates merged
     }
@@ -78,7 +84,8 @@ class RecipeApiTest {
                 .andExpect(jsonPath("$.ingredients[0].scaled.display").value("250"))
                 .andExpect(jsonPath("$.ingredients[1].scaled.display").value("¾"))
                 .andExpect(jsonPath("$.ingredients[2].scaled.display").value("1"))
-                .andExpect(jsonPath("$.ingredients[3].scaled").doesNotExist());
+                .andExpect(jsonPath("$.ingredients[3].scaled.display").value("1–1 ½"))
+                .andExpect(jsonPath("$.ingredients[4].scaled").doesNotExist());
     }
 
     @Test

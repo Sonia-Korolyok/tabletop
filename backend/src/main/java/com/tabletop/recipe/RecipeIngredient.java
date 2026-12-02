@@ -29,6 +29,9 @@ public class RecipeIngredient {
     @Column(precision = 10, scale = 3)
     private BigDecimal quantity;
 
+    @Column(name = "quantity_max", precision = 10, scale = 3)
+    private BigDecimal quantityMax;
+
     @Column(length = 30)
     private String unit;
 
@@ -47,9 +50,15 @@ public class RecipeIngredient {
     }
 
     public RecipeIngredient(String rawText, String name, BigDecimal quantity, String unit, String note) {
+        this(rawText, name, quantity, null, unit, note);
+    }
+
+    public RecipeIngredient(String rawText, String name, BigDecimal quantity, BigDecimal quantityMax,
+                            String unit, String note) {
         this.rawText = rawText;
         this.name = name;
         this.quantity = quantity;
+        this.quantityMax = quantityMax;
         this.unit = unit;
         this.note = note;
     }
@@ -66,6 +75,7 @@ public class RecipeIngredient {
     public String getRawText() { return rawText; }
     public String getName() { return name; }
     public BigDecimal getQuantity() { return quantity; }
+    public BigDecimal getQuantityMax() { return quantityMax; }
     public String getUnit() { return unit; }
     public String getNote() { return note; }
     public String getCategory() { return category; }

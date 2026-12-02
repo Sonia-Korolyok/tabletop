@@ -1,5 +1,6 @@
 package com.tabletop.recipe;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tabletop.recipe.domain.ScaledQuantity;
 import jakarta.validation.constraints.*;
 
@@ -39,8 +40,9 @@ public final class RecipeDtos {
     public record FavoriteRequest(@NotNull Boolean favorite) {
     }
 
-    public record IngredientResponse(Long id, String rawText, String name, BigDecimal quantity, String unit,
-                                     String note, ScaledQuantity scaled) {
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record IngredientResponse(Long id, String rawText, String name, BigDecimal quantity, BigDecimal quantityMax,
+                                     String unit, String note, ScaledQuantity scaled) {
     }
 
     public record StepResponse(int position, String text, boolean aiGenerated) {
